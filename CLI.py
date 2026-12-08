@@ -1,3 +1,5 @@
+##Function: run_cli
+##command line interface: view records, add records, update, delete, exit application
 def run_cli():
     while True:
         print("\n=== Main Menu ===")
