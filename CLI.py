@@ -79,8 +79,5 @@ def run_cli():
             print("Unknown command. Please try again.")
 
 
-
-
-
 if __name__ == "__main__":
     run_cli()
