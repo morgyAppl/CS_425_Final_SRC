@@ -1,10 +1,46 @@
+from db import execute_query, run_query
+
+##Function: add)passenger: add passenger to database from info given by user
+def add_passenger(first_name, last_name, email):
+    query = """
+        INSERT INTO Passengers (first_name, last_name, email)
+        VALUES (%s, %s, %s);
+    """
+    execute_query(query, (first_name, last_name, email))
+    print("Passenger added Successfully")
+
+##function: update_email: updates the passenger's email when given the passenger id and the new email
+def update_email(passenger_id, new_email):
+    query = """
+        UPDATE Passengers
+        SET email = %s
+        WHERE passenger_id = %s;
+    """
+    execute_query(query, (new_email, passenger_id))
+    print("Passenger email updated.")
+
+##Function: delete passenger: deletes passenger when passenger id is passed through
+def delete_passenger(passenger_id):
+    query = """
+        DELETE FROM Passengers
+        WHERE passenger_id = %s;
+    """
+    execute_query(query, (passenger_id,))
+    print("Passenger deleted.")
+
+##Function: view_passengers: view all passengers in database
+def view_passengers():
+    df = run_query("SELECT * FROM Passengers;")
+    print(df.to_string(index=False))
+
+
 ##Function: print_main_menu: prints the basic main menu for the application
 def print_main_menu():
      print("\n=== Main Menu ===")
-     print("1. View Records")
+     print("1. View Passengers")
      print("2. Create an account")
-     print("3. Update a record")
-     print("4. Delete a record")
+     print("3. Update passenger info")
+     print("4. Delete your account")
      print("5. Quit application")
 
 ##Function: Print account menu: prints the basic account menu
@@ -17,6 +53,7 @@ def print_account_menu():
 
 
 ##Function: run_cli view records, add records, update, delete, exit application
+##Command line interface main execution for UI the user will interact with
 def run_cli():
     while True:
         print_main_menu()
@@ -30,7 +67,12 @@ def run_cli():
 
         ##user selects the add a new account option
         elif option == "2":
-            name = input("Enter name: ").strip()
+            fname = input("Enter first name: ").strip()
+            lname= input("Enter your last name:  ").strip()
+
+            ##concat name into one full name: 
+            full_name = fname + " " + lname
+
             email = input("Enter email: ").strip()##primary key
             address = input("Enter your street address: ")
             city = input("Enter your city: ")
@@ -46,8 +88,8 @@ def run_cli():
             card_no = input("Card number: ")
             card_name = input("Name associated with the card: ")
 
-
-            print(f"Added {name} (email: {email})")
+            add_passenger(fname, lname, email)
+            print(f"Added {full_name} (email: {email})")
             ##TODO: insert into the database
             
             print_account_menu()
