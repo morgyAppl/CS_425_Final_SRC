@@ -82,22 +82,132 @@ def update_credit_card(card_no, email, cardholder_name, expiration_date, billing
     # verify ownership of new billing address
     verify_query = "SELECT 1 FROM address WHERE address_ID = %s AND emailID = %s;"
 
-    addr_df = run_query(verify_query, (billing_address_id, email))
+    addr_df = run_query(verify_query, (billing_address_id, emailID))
 
     if addr_df.empty():
         raise ValueError("Invalid Billing Adress ID: Address does not exist or belong to your account.")
 
-    query = """UPDATE credit card
+    query = """UPDATE credit_card
             SET cardholder_name = %s, expiration_date = %s, billing_address_ID = %s
             WHERE card_no = %s and emailID = %s """
 
     execute_query(query, (cardholder_name, expiration_date, billing_address_id, card_no, email))
 
 
-def delete_credit_card(card_no, email):
+def delete_credit_card(card_no, emailID):
 
     # deletes a credit card belonging to the customer
 
     query ="""DELETE from credit_card WHERE card_no = %s AND emailID = %s; """
-    execute_query(query, (card_no, email))
+    execute_query(query, (card_no, emailID))
 
+
+
+# 2. Flight Search
+
+def search_direct_flights(departure_airport, arrival_airport, flight_date):
+    # Search for direct flights between two airports on a specific date.
+
+    query = """
+        SELECT
+            f.airline_code,
+            a.airline_name,
+            f.flight_number,
+            f.flight_date,
+            f.departure_airport,
+            dep.airport_name AS departure_name,
+            f.arrival_airport,
+            arr.airport_name AS arrival_name,
+            f.departure_time,
+            f.arrival_time,
+
+            f.first_capacity - (
+                SELECT COUNT(*)
+                FROM booking_contains_flight bcf
+                JOIN booking b
+                    ON b.booking_id = bcf.booking_id
+                WHERE bcf.airline_code = f.airline_code
+                  AND bcf.flight_number = f.flight_number
+                  AND bcf.flight_date = f.flight_date
+                  AND bcf.class = 'First'
+                  AND b.booking_status <> 'Cancelled'
+            ) AS first_seats_available,
+
+            f.eco_capacity - (
+                SELECT COUNT(*)
+                FROM booking_contains_flight bcf
+                JOIN booking b
+                    ON b.booking_id = bcf.booking_id
+                WHERE bcf.airline_code = f.airline_code
+                  AND bcf.flight_number = f.flight_number
+                  AND bcf.flight_date = f.flight_date
+                  AND bcf.class = 'Economy'
+                  AND b.booking_status <> 'Cancelled'
+            ) AS economy_seats_available,
+
+            fa.class,
+            fa.price
+
+        FROM flight f
+
+        JOIN airline a
+            ON f.airline_code = a.airline_code
+
+        JOIN airport dep
+            ON f.departure_airport = dep.IATA_Code
+
+        JOIN airport arr
+            ON f.arrival_airport = arr.IATA_Code
+
+        JOIN fare fa
+            ON f.airline_code = fa.airline_code
+            AND f.flight_number = fa.flight_number
+            AND f.flight_date = fa.flight_date
+
+        WHERE f.departure_airport = %s
+          AND f.arrival_airport = %s
+          AND f.flight_date = %s
+
+          AND (
+              (fa.class = 'Economy' AND f.eco_capacity > (
+                  SELECT COUNT(*)
+                  FROM booking_contains_flight bcf
+                  JOIN booking b ON b.booking_id = bcf.booking_id
+                  WHERE bcf.airline_code = f.airline_code
+                    AND bcf.flight_number = f.flight_number
+                    AND bcf.flight_date = f.flight_date
+                    AND bcf.class = 'Economy'
+                    AND b.booking_status <> 'Cancelled'
+              ))
+              OR
+              (fa.class = 'First' AND f.first_capacity > (
+                  SELECT COUNT(*)
+                  FROM booking_contains_flight bcf
+                  JOIN booking b ON b.booking_id = bcf.booking_id
+                  WHERE bcf.airline_code = f.airline_code
+                    AND bcf.flight_number = f.flight_number
+                    AND bcf.flight_date = f.flight_date
+                    AND bcf.class = 'First'
+                    AND b.booking_status <> 'Cancelled'
+              ))
+          )
+
+        ORDER BY fa.price;
+    """
+
+    return run_query(
+        query,
+        (departure_airport.upper(),
+         arrival_airport.upper(),
+         flight_date)
+    )
+
+def search_one_stop_connections(
+        departure_airport,
+        destination_airport,
+        flight_date,
+        max_price=None,
+        max_duration_hours=None,
+        sort_by="price"):
+
+    # Search for connections consisting of two flights.
