@@ -211,3 +211,172 @@ def search_one_stop_connections(
         sort_by="price"):
 
     # Search for connections consisting of two flights.
+
+
+    order_column = (
+        "total_duration_minutes"
+        if sort_by == "duration"
+        else "total_price"
+    )
+
+    query = f"""
+        WITH available_flights AS (
+            SELECT
+                f.airline_code,
+                f.flight_number,
+                f.flight_date,
+                f.departure_airport,
+                f.arrival_airport,
+                f.departure_time,
+                f.arrival_time,
+                fa.class,
+                fa.price,
+
+                CASE
+                    WHEN fa.class = 'Economy' THEN
+                        f.eco_capacity - (
+                            SELECT COUNT(*)
+                            FROM booking_contains_flight bcf
+                            JOIN booking b
+                                ON b.booking_id = bcf.booking_id
+                            WHERE bcf.airline_code = f.airline_code
+                              AND bcf.flight_number = f.flight_number
+                              AND bcf.flight_date = f.flight_date
+                              AND bcf.class = fa.class
+                              AND b.booking_status <> 'Cancelled'
+                        )
+                    WHEN fa.class = 'First' THEN
+                        f.first_capacity - (
+                            SELECT COUNT(*)
+                            FROM booking_contains_flight bcf
+                            JOIN booking b
+                                ON b.booking_id = bcf.booking_id
+                            WHERE bcf.airline_code = f.airline_code
+                              AND bcf.flight_number = f.flight_number
+                              AND bcf.flight_date = f.flight_date
+                              AND bcf.class = fa.class
+                              AND b.booking_status <> 'Cancelled'
+                        )
+                END AS seats_available
+
+            FROM flight f
+            JOIN fare fa
+                ON f.airline_code = fa.airline_code
+                AND f.flight_number = fa.flight_number
+                AND f.flight_date = fa.flight_date
+        ),
+
+        connections AS (
+            SELECT
+                f1.airline_code AS airline1,
+                f1.flight_number AS flight1,
+                f1.flight_date AS date1,
+
+                f2.airline_code AS airline2,
+                f2.flight_number AS flight2,
+                f2.flight_date AS date2,
+
+                f1.departure_airport,
+                f2.arrival_airport,
+
+                f1.departure_time AS start_time,
+                f2.arrival_time AS end_time,
+
+                f1.class AS class1,
+                f2.class AS class2,
+
+                f1.price + f2.price AS total_price,
+
+                (
+                    EXTRACT(EPOCH FROM (
+                        (f2.flight_date + f2.arrival_time)
+                        - (f1.flight_date + f1.departure_time)
+                    )) / 60
+                    + CASE
+                        WHEN f2.arrival_time < f1.departure_time
+                        THEN 1440
+                        ELSE 0
+                      END
+                ) AS total_duration_minutes
+
+            FROM available_flights f1
+
+            JOIN available_flights f2
+                ON f1.arrival_airport = f2.departure_airport
+                AND f1.flight_date = f2.flight_date
+                AND f2.departure_time > f1.arrival_time
+                AND f1.class = f2.class
+
+            WHERE f1.departure_airport = %s
+              AND f2.arrival_airport = %s
+              AND f1.flight_date = %s
+              AND f1.seats_available > 0
+              AND f2.seats_available > 0
+        )
+
+        SELECT *
+        FROM connections
+        WHERE (%s IS NULL OR total_price <= %s)
+          AND (%s IS NULL OR
+               total_duration_minutes <= %s * 60)
+        ORDER BY {order_column};
+    """
+
+    return run_query(
+        query,
+        (
+            departure_airport.upper(),
+            destination_airport.upper(),
+            flight_date,
+            max_price,
+            max_price,
+            max_duration_hours,
+            max_duration_hours
+        )
+    )
+
+
+def get_flight_details(airline_code, flight_number, flight_date):
+    # Retrieve detailed information about one flight.
+
+    query = """
+        SELECT
+            f.airline_code,
+            a.airline_name,
+            f.flight_number,
+            f.flight_date,
+            dep.airport_name AS departure_airport,
+            dep.IATA_Code AS departure_code,
+            arr.airport_name AS arrival_airport,
+            arr.IATA_Code AS arrival_code,
+            f.departure_time,
+            f.arrival_time,
+            fa.class,
+            fa.price
+        FROM flight f
+
+        JOIN airline a
+            ON f.airline_code = a.airline_code
+
+        JOIN airport dep
+            ON f.departure_airport = dep.IATA_Code
+
+        JOIN airport arr
+            ON f.arrival_airport = arr.IATA_Code
+
+        JOIN fare fa
+            ON f.airline_code = fa.airline_code
+            AND f.flight_number = fa.flight_number
+            AND f.flight_date = fa.flight_date
+
+        WHERE f.airline_code = %s
+          AND f.flight_number = %s
+          AND f.flight_date = %s
+
+        ORDER BY fa.class;
+    """
+
+    return run_query(
+        query,
+        (airline_code, flight_number, flight_date)
+    )
