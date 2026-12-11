@@ -34,7 +34,7 @@ def add_address(email, street, city, state, zipcode, country):
     # adds new address an auto-generates the next address_ID.
 
     query = """INSERT INTO address (address_ID, street, city, state, zipcode, country, emailID)
-            VALUES ((SELECT COALESCE(MAX(address_ID),0) + 1 FROM address), %s, %s, %s, %s, %s);
+            VALUES ((SELECT COALESCE(MAX(address_ID),0) + 1 FROM address), %s, %s, %s, %s, %s,%s);
             """
 
     execute_query(query, (street, city, state, str(zipcode), country, email))
@@ -42,7 +42,7 @@ def add_address(email, street, city, state, zipcode, country):
 def delete_address(address_id, email):
     # delete an address. Postgress will raise integrity error if a credit card uses this address as a billing address
 
-    query = """DELETE from address WHERE address_ID = %s AND email = %s;"""
+    query = """DELETE from address WHERE address_ID = %s AND emailID = %s;"""
 
     try:
         execute_query(query, (address_id, email))
@@ -64,7 +64,7 @@ def add_credit_card(card_no, cardholder_name, expiration_date, billing_address_i
     # Adds a new credit card. Ensures the billing_address actuall belongs to the logged in customer
 
     # verify ownership of the billing address first
-    verify_query = """ SELECT 1 FROM address WHERE address_ID = %s AND email= %s"""
+    verify_query = """ SELECT 1 FROM address WHERE address_ID = %s AND emailID= %s"""
     addr_df = run_query(verify_query, (billing_address_id, email))
 
     if addr_df.empty:
@@ -75,6 +75,15 @@ def add_credit_card(card_no, cardholder_name, expiration_date, billing_address_i
 
     execute_query(query, (card_no, cardholder_name, expiration_date, billing_address_id, email))
 
+def get_customer_cards(email):
+    query = """
+        SELECT c.card_no, c.cardholder_name, c.expiration_date, c.billing_address_ID
+        FROM credit_card c
+        WHERE c.emailID = %s;
+    """
+    return run_query(query, (email,))
+
+
 
 def update_credit_card(card_no, email, cardholder_name, expiration_date, billing_address_id): 
     # updates cardholder name, expiration date, or billing address for an existing card.
@@ -82,9 +91,9 @@ def update_credit_card(card_no, email, cardholder_name, expiration_date, billing
     # verify ownership of new billing address
     verify_query = "SELECT 1 FROM address WHERE address_ID = %s AND emailID = %s;"
 
-    addr_df = run_query(verify_query, (billing_address_id, emailID))
+    addr_df = run_query(verify_query, (billing_address_id, email))
 
-    if addr_df.empty():
+    if addr_df.empty:
         raise ValueError("Invalid Billing Adress ID: Address does not exist or belong to your account.")
 
     query = """UPDATE credit_card
