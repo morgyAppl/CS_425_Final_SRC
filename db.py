@@ -1,7 +1,7 @@
 import os
 import psycopg2
 from psycopg2 import OperationalError
-##import pandas as pd  # pyright: ignore[reportMissingModuleSource] ##commented out for testing purposed because error occured "no module named 'pandas' "
+import pandas as pd  # pyright: ignore[reportMissingModuleSource] ##commented out for testing purposed because error occured "no module named 'pandas' "
 from dotenv import load_dotenv
 import getpass
 

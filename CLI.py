@@ -43,15 +43,15 @@ def print_main_menu():
      print("3. Update passenger info")
      print("4. Delete your account")
      print("5. View Booking menu")
-     print("6. Quit application")
+     print("6. View Account Menu")
+     print("7. Quit application")
 
 ##Function: Print account menu: prints the basic account menu
 def print_account_menu():
      print("\n=== Account menu ===")
-     print("1. Create a new booking?")##book a flight
-     print("2. View account information")## print information on account: email, name, addr, etc
-     print("3. Edit account info")
-     print("4.Return to main menu")## go back to main loop
+     print("1. View account information")## print information on account: email, name, addr, etc
+     print("2. Edit account info")
+     print("3.Return to main menu")## go back to main loop
 
 #Function: print_booking_menu: prints the booking menu where user can view their booking information
 def print_booking_menu():
@@ -60,6 +60,13 @@ def print_booking_menu():
     print("2. Search for one stop connection")
     print("3. Get flight details")
     print("4. Return to main menu")
+
+def print_update_menu():
+    print("\n=== Account Update Menu ===")
+    print("1. Update Address")
+    print("2. Update Credit Card")
+    print("3. Update Email")
+
 
 ##Function: run_cli view records, add records, update, delete, exit application
 ##Command line interface main execution for UI the user will interact with
@@ -72,7 +79,7 @@ def run_cli():
         ##user selects the retrive records option
         if option =="1":
             print("Retrieving records")
-            ##TODO:retrive records from SQL database
+            view_passengers()
 
         ##user selects the add a new account option
         elif option == "2":
@@ -105,15 +112,12 @@ def run_cli():
             ##user has the choice to view account info, create new booking, edit account info, or return to main menu
             
             ## user chooses to create a new booking
-            if choice == "1":
-                ##TODO: create new booking
-                pass
             ##user chooses to view account info
-            elif choice == "2":
+            if choice == "1":
                 print(f"Name: {name}, Email: {email}")
            
             ##user choices to update account info:
-            elif choice == "3": 
+            elif choice == "2": 
                 print(f"Current account info: Name: {name}, Email: {email}")
                 selection = input ("Which entry do you wish to update? (1: name/2: email/ 3: Address)")
 
@@ -128,38 +132,116 @@ def run_cli():
                      city = input("Enter your city: ")
                      state = input("Enter your state/province: ")
                      country = input("Enter your country: ")
+                     zip_code = input("Enter your zipcode: ")
                 else:
                     print("Invalid entry, please try again")
-
+            elif choice == "3":
+                break
 
         #user selects the  update record 
         elif option == "3":
-            record_id = input("Enter the id of the record to update: ").strip()
-            print(f"Updating record: {record_id}")
-            ##TODO: update record 
+            print_update_menu()
+            field = input("Which field would you like to update? (1-4)")
+
+            if field == "1":
+                addr_id = input("What is your address ID?\n")
+                acc_email = input("What is your email?\n")
+                updated_street = input("Updated Street name:\n")
+                updated_city = input("Updated City:\n")
+                updated_state = input("Updated State:\n")
+                updated_zip = input("Updated Zipcode:\n")
+                updated_country = input("Updated Country:\n")
+                update_address(addr_id, acc_email, updated_street, updated_city, updated_state, updated_zip, updated_country)
+                print("...Update Successful...")
+            elif field == "2":
+                new_card_no = input("Card Number:\n")
+                email_addr = input("Email:\n")
+                cardholder_name = input("Cardholder name:\n")
+                expiration = input("Expiration date:\n")
+                billing_addr = input("Billing Address:\n")
+
+                update_credit_card(new_card_no, email_addr, cardholder_name, expiration, billing_addr)
+            elif field == "3":
+                pass_id = input("Passenger id:\n")
+                new_email = input("New email:\n")
+                update_email(pass_id, new_email)
+            else:
+                print("Invalid Selection. Returning to main menu")
+                break
+
+
+
+            
        ##user selects to delete a record
         elif option == "4":
-            record_id = input("Enter the id of the record to delete").strip()
-            print(f"Deleting record with id: {record_id}")
-            #TODO: implement record deletion
+            deletion_email = input("Enter your email:\n")
+            deletion = input("Delete Passenger(1)/ Delete Address(2)/ Delete Credit Card")
+
+            if deletion == "1":
+                delete_passenger(record_id)
+            elif deletion == "2":
+                deleteion_address = input("Enter your address id\n")
+                delete_address(deleteion_address)
+            elif deletion == "3":
+                delete_credit_card(deletion_email)
+            else:
+                print("Sorry, we are unable to complete this request at this time, please try again later.")
+
        
         elif option == "5":
             print_booking_menu()
-            selection = input("Select and option (1-4)")
+            selection = input("Select and option (1-4)\n")
 
             ##user chooses to search for a direct flight 
             ##prompts for departure & arrival airports & date
             if selection == "1":
                 depart = input("Where will you be flying out of? \n")
                 arrive = input("What airport will you be flying into?\n")
-                date = input("What day will you be flying in?\n")
 
-                print(f"Direct flight options: {search_direct_flights}")
-                print(f"One stop connection options: {search_one_stop_connections}")
-        
+                depart_date = input("What day will you be departing?(YYYY-MM-DD)\n")
+                return_date = input("What day do you wish to return?(YYYY-MM-DD)\n")
+
+                print("___ Outbound flights ___")
+                print(f"Direct flight options: {search_direct_flights(depart, arrive, depart_date)}")
+                print(f"One stop connection options: {search_one_stop_connections(depart, arrive, depart_date)}")
+
+                print("___ Returning Flights ___")
+                print(f"Direct flight options: {search_direct_flights(arrive, depart, return_date)}")
+                print(f"One stop connection options: {search_one_stop_connections(arrive, depart, return_date)}")
+
+        elif option == "6":
+            print_account_menu()
+            choice = input("Select an option (1-3)\n")
+
+            if choice == "1":
+                print(f"Name: {full_name if 'full_name' in locals() else 'Not set'}, Email: {email if 'email' in locals() else 'Not set'}")
+
+            elif choice == "2":
+                print(f"Current account info: Name: {full_name if 'full_name' in locals() else 'Not set'}, Email: {email if 'email' in locals() else 'Not set'}")
+                selection = input("Which entry do you wish to update? (1: name/2: email/3: Address)")
+
+                if selection == "1":
+                    full_name = input("New name:")
+
+                elif selection == "2":
+                    email = input("New email: ")
+
+                elif selection == "3":
+                    address = input("Enter your street address: ")
+                    city = input("Enter your city: ")
+                    state = input("Enter your state/province: ")
+                    country = input("Enter your country: ")
+                    zip_code = input("Enter your zipcode: ")
+                else:
+                    print("Invalid entry, please try again")
+
+            elif choice == "3":
+                continue
+
+            
        
         ##user selects to exit the application, immediately stops execution 
-        elif option == "6":
+        elif option == "7":
             print("Thank you for using our booking system. Exiting application")
             break
          ##ccatch case: typo, invalid option
