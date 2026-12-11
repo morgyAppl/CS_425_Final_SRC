@@ -1,4 +1,5 @@
 from db import execute_query, run_query
+from customer_service import check_customer_exists, check_airport_exists, register_customer, get_customer_addressess, add_address, delete_address, update_address, add_credit_card, update_credit_card, delete_credit_card, search_direct_flights, search_one_stop_connections, get_flight_details 
 
 ##Function: add)passenger: add passenger to database from info given by user
 def add_passenger(first_name, last_name, email):
@@ -41,7 +42,8 @@ def print_main_menu():
      print("2. Create an account")
      print("3. Update passenger info")
      print("4. Delete your account")
-     print("5. Quit application")
+     print("5. View Booking menu")
+     print("6. Quit application")
 
 ##Function: Print account menu: prints the basic account menu
 def print_account_menu():
@@ -51,6 +53,13 @@ def print_account_menu():
      print("3. Edit account info")
      print("4.Return to main menu")## go back to main loop
 
+#Function: print_booking_menu: prints the booking menu where user can view their booking information
+def print_booking_menu():
+    print("\n=== Booking Menu ===")
+    print("1. Search for a direct flight")
+    print("2. Search for one stop connection")
+    print("3. Get flight details")
+    print("4. Return to main menu")
 
 ##Function: run_cli view records, add records, update, delete, exit application
 ##Command line interface main execution for UI the user will interact with
@@ -90,7 +99,6 @@ def run_cli():
 
             add_passenger(fname, lname, email)
             print(f"Added {full_name} (email: {email})")
-            ##TODO: insert into the database
             
             print_account_menu()
             choice = input("Select an option (1-3)\n")
@@ -134,8 +142,24 @@ def run_cli():
             record_id = input("Enter the id of the record to delete").strip()
             print(f"Deleting record with id: {record_id}")
             #TODO: implement record deletion
-        ##user selects to exit the application, immediately stops execution 
+       
         elif option == "5":
+            print_booking_menu()
+            selection = input("Select and option (1-4)")
+
+            ##user chooses to search for a direct flight 
+            ##prompts for departure & arrival airports & date
+            if selection == "1":
+                depart = input("Where will you be flying out of? \n")
+                arrive = input("What airport will you be flying into?\n")
+                date = input("What day will you be flying in?\n")
+
+                print(f"Direct flight options: {search_direct_flights}")
+                print(f"One stop connection options: {search_one_stop_connections}")
+        
+       
+        ##user selects to exit the application, immediately stops execution 
+        elif option == "6":
             print("Thank you for using our booking system. Exiting application")
             break
          ##ccatch case: typo, invalid option
