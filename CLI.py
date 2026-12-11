@@ -175,10 +175,11 @@ def run_cli():
        ##user selects to delete a record
         elif option == "4":
             deletion_email = input("Enter your email:\n")
+            id_of_pass_deletion = input("Enter your passenger id:\n")
             deletion = input("Delete Passenger(1)/ Delete Address(2)/ Delete Credit Card")
 
             if deletion == "1":
-                delete_passenger(record_id)
+                delete_passenger(id_of_pass_deletion)
             elif deletion == "2":
                 deleteion_address = input("Enter your address id\n")
                 delete_address(deleteion_address)
