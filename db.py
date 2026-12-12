@@ -1,3 +1,4 @@
+
 import os
 import psycopg2
 import pandas as pd
@@ -7,6 +8,14 @@ load_dotenv()
 
 
 def get_connection():
+    required = ["PGDATABASE", "PGUSER", "PGPASSWORD", "PGHOST", "PGPORT"]
+    missing = [key for key in required if not os.getenv(key)]
+
+    if missing:
+        raise RuntimeError(
+            "Missing .env settings: " + ", ".join(missing)
+        )
+
     return psycopg2.connect(
         dbname=os.getenv("PGDATABASE"),
         user=os.getenv("PGUSER"),
@@ -16,7 +25,6 @@ def get_connection():
     )
 
 
-# Helper to run SELECT queries and return a DataFrame
 def run_query(query, params=None):
     conn = None
 
@@ -26,11 +34,10 @@ def run_query(query, params=None):
         return df
 
     finally:
-        if conn:
+        if conn is not None:
             conn.close()
 
 
-# Helper to run INSERT, UPDATE, DELETE queries
 def execute_query(query, params=None):
     conn = None
     cur = None
@@ -40,17 +47,20 @@ def execute_query(query, params=None):
         cur = conn.cursor()
 
         cur.execute(query, params)
+
+        affected_rows = cur.rowcount
         conn.commit()
 
-        return cur.rowcount
+        return affected_rows
 
     except Exception:
-        if conn:
+        if conn is not None:
             conn.rollback()
         raise
 
     finally:
-        if cur:
+        if cur is not None:
             cur.close()
-        if conn:
+
+        if conn is not None:
             conn.close()
